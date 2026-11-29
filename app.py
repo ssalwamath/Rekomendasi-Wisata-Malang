@@ -469,11 +469,14 @@ elif page == "Tentang Metode":
 
     st.subheader("4. Sifat metrik")
     st.markdown(
-        r"- **Non-negatif:** \(d(P,Q)\geq 0\).\n"
-        r"- **Identitas:** \(d(P,Q)=0\) jika dan hanya jika \(P=Q\).\n"
-        r"- **Simetri:** \(d(P,Q)=d(Q,P)\).\n"
-        r"- **Ketaksamaan segitiga:** \(d(P,R)\leq d(P,Q)+d(Q,R)\)."
+        r"""
+    - **Non-negatif:** $d(P,Q)\geq 0$.
+    - **Identitas:** $d(P,Q)=0$ jika dan hanya jika $P=Q$.
+    - **Simetri:** $d(P,Q)=d(Q,P)$.
+    - **Ketaksamaan segitiga:** $d(P,R)\leq d(P,Q)+d(Q,R)$.
+    """
     )
+
 
     st.subheader("5. Indeks kemiripan untuk tampilan")
     st.write("Aplikasi juga menampilkan indeks kemiripan 0–100 sebagai bantuan interpretasi. Nilai ini bukan probabilitas dan tidak digunakan untuk menentukan peringkat.")
