@@ -392,6 +392,92 @@ elif page == "Hasil Rekomendasi":
             table.columns = ["Peringkat", "Destinasi", "Jarak Euclidean", "Indeks kemiripan (%)"]
             st.dataframe(table, hide_index=True, use_container_width=True)
 
+    st.divider()
+        st.subheader("2. Peta seluruh destinasi wisata")
+        st.write("Marker biru menunjukkan titik awal perjalanan, sedangkan marker hijau menunjukkan destinasi wisata.")
+        st_folium(make_overview_map(destinations), height=560, use_container_width=True, returned_objects=[])
+        st.caption("Peta menggunakan OpenStreetMap. Koordinat destinasi merupakan titik referensi awal dan perlu diperiksa kembali sebelum kunjungan.")
+    
+    st.divider()
+        st.subheader("3. Rute perjalanan menuju destinasi")
+        if recs is not None:
+            route_options = recs["name"].tolist()
+            route_default = route_options[0]
+            st.caption("Destinasi pada pilihan rute diurutkan berdasarkan rekomendasi Euclidean Distance.")
+        else:
+            route_options = destinations["name"].tolist()
+            route_default = route_options[0]
+    
+        route_col1, route_col2 = st.columns(2)
+        with route_col1:
+            selected_start = st.selectbox("Pilih titik awal perjalanan", list(STARTING_POINTS.keys()), key="combined_route_start")
+        with route_col2:
+            current_route_choice = st.session_state.get("combined_route_destination")
+            route_index = route_options.index(current_route_choice) if current_route_choice in route_options else route_options.index(route_default)
+            selected_destination = st.selectbox(
+                "Pilih destinasi tujuan",
+                route_options,
+                index=route_index,
+                key="combined_route_destination",
+            )
+
+        if st.button("Tampilkan Rute", type="primary", use_container_width=True, key="combined_show_route"):
+            destination_row = destinations.loc[destinations["name"] == selected_destination].iloc[0]
+            start_point = STARTING_POINTS[selected_start]
+            end_lat, end_lon = float(destination_row["latitude"]), float(destination_row["longitude"])
+            route_data = None
+            route_error = None
+            try:
+                with st.spinner("Mengambil rute berkendara dari layanan OSRM..."):
+                    route_data = get_driving_route(start_point["latitude"], start_point["longitude"], end_lat, end_lon)
+            except (requests.RequestException, RuntimeError, KeyError, ValueError) as exc:
+                route_error = str(exc)
+            st.session_state.route_result = {
+                "start_name": selected_start,
+                "destination_name": selected_destination,
+                "route_data": route_data,
+                "error": route_error,
+            }
+    
+        saved_route = st.session_state.route_result
+
+        if saved_route is not None:
+            saved_destination = destinations.loc[destinations["name"] == saved_route["destination_name"]].iloc[0]
+            saved_start = STARTING_POINTS[saved_route["start_name"]]
+            saved_route_data = saved_route["route_data"]
+            st.markdown(f"**{saved_route['start_name']} → {saved_route['destination_name']}**")
+    
+            if saved_route_data:
+                metric1, metric2 = st.columns(2)
+                metric1.metric("Jarak rute jalan", format_distance(saved_route_data["distance"]))
+                metric2.metric("Estimasi durasi", format_duration(saved_route_data["duration"]))
+                st.success("Rute berkendara berhasil ditemukan.")
+            else:
+                straight_distance = haversine_km(
+                    saved_start["latitude"], saved_start["longitude"],
+                    float(saved_destination["latitude"]), float(saved_destination["longitude"]),
+                )
+                st.warning(
+                    "Layanan rute jalan sedang tidak dapat diakses. Peta tetap menampilkan titik awal dan tujuan. "
+                    f"Jarak garis lurus sekitar {straight_distance:.2f} km (bukan jarak jalan). "
+                    f"Detail: {saved_route['error']}"
+                )
+    
+            st_folium(
+                make_route_map(saved_route["start_name"], saved_destination, saved_route_data),
+                height=540,
+                use_container_width=True,
+                returned_objects=[],
+            )
+            maps_url = (
+                "https://www.google.com/maps/dir/?api=1"
+                f"&origin={saved_start['latitude']},{saved_start['longitude']}"
+                f"&destination={float(saved_destination['latitude'])},{float(saved_destination['longitude'])}"
+                "&travelmode=driving"
+            )
+            st.link_button("Buka petunjuk arah di Google Maps", maps_url, use_container_width=True)
+            st.caption("Catatan: OSRM publik menghasilkan rute berkendara berdasarkan profil routing-nya. Rute dapat berbeda dari Google Maps dan tidak menjamin jarak jalan minimum secara matematis.")
+
 elif page == "Detail Perhitungan":
     st.title("Detail Perhitungan Euclidean Distance")
     recs = st.session_state.recommendations
@@ -419,57 +505,6 @@ elif page == "Detail Perhitungan":
         st.latex(rf"d(P,D)=\sqrt{{{sum_squared:.6f}}}={distance:.6f}")
         st.metric("Jarak Euclidean hasil perhitungan", f"{distance:.6f}")
         st.caption("Nilai terkecil menunjukkan profil destinasi yang paling dekat dengan vektor preferensi responden.")
-
-elif page == "Peta Wisata":
-    st.title("Peta Destinasi dan Titik Awal")
-    st.write("Marker biru menunjukkan titik awal perjalanan. Marker hijau menunjukkan destinasi wisata.")
-    st_folium(make_overview_map(destinations), height=600, use_container_width=True, returned_objects=[])
-    st.caption("Peta menggunakan OpenStreetMap. Koordinat destinasi adalah titik referensi awal dan perlu diperiksa kembali sebelum kunjungan.")
-
-elif page == "Rute Perjalanan":
-    st.title("Rute Menuju Destinasi Wisata")
-    recs = st.session_state.recommendations
-    if recs is not None:
-        options = recs["name"].tolist()
-        default_destination = options[0]
-        st.caption("Daftar destinasi rekomendasi ditampilkan lebih dahulu berdasarkan jarak Euclidean terkecil.")
-    else:
-        options = destinations["name"].tolist()
-        default_destination = options[0]
-        st.info("Anda juga dapat melihat rute tanpa mengisi kuesioner.")
-
-    with st.form("euclidean_route_form"):
-        selected_start = st.selectbox("Pilih titik awal perjalanan", list(STARTING_POINTS.keys()))
-        selected_destination = st.selectbox("Pilih destinasi tujuan", options, index=options.index(default_destination))
-        route_submit = st.form_submit_button("Tampilkan Rute", type="primary", use_container_width=True)
-
-    if route_submit:
-        destination_row = destinations.loc[destinations["name"] == selected_destination].iloc[0]
-        start_point = STARTING_POINTS[selected_start]
-        end_lat, end_lon = float(destination_row["latitude"]), float(destination_row["longitude"])
-        st.subheader(f"{selected_start} → {selected_destination}")
-        route_data = None
-        try:
-            with st.spinner("Mengambil rute berkendara dari layanan OSRM..."):
-                route_data = get_driving_route(start_point["latitude"], start_point["longitude"], end_lat, end_lon)
-            col1, col2 = st.columns(2)
-            col1.metric("Jarak rute jalan", format_distance(route_data["distance"]))
-            col2.metric("Estimasi durasi", format_duration(route_data["duration"]))
-            st.success("Rute berkendara berhasil ditemukan.")
-        except (requests.RequestException, RuntimeError, KeyError, ValueError) as exc:
-            straight_distance = haversine_km(start_point["latitude"], start_point["longitude"], end_lat, end_lon)
-            st.warning(
-                "Layanan rute jalan sedang tidak dapat diakses. Peta tetap menampilkan titik awal dan tujuan. "
-                f"Jarak garis lurus sekitar {straight_distance:.2f} km (bukan jarak jalan). Detail: {exc}"
-            )
-        st_folium(make_route_map(selected_start, destination_row, route_data), height=580, use_container_width=True, returned_objects=[])
-        maps_url = (
-            "https://www.google.com/maps/dir/?api=1"
-            f"&origin={start_point['latitude']},{start_point['longitude']}"
-            f"&destination={end_lat},{end_lon}&travelmode=driving"
-        )
-        st.link_button("Buka petunjuk arah di Google Maps", maps_url, use_container_width=True)
-        st.caption("Catatan: OSRM publik menghasilkan rute berkendara berdasarkan profil routing-nya. Rute dapat berbeda dari Google Maps dan tidak menjamin jarak jalan minimum secara matematis.")
 
 elif page == "Tentang Metode":
     st.title("Metode Euclidean Distance")
