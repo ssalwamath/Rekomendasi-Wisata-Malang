@@ -282,7 +282,7 @@ with st.sidebar:
     st.caption("Rekomendasi wisata dengan Euclidean Distance")
     page = st.radio(
         "Navigasi",
-        ["Beranda", "Kuesioner", "Hasil Rekomendasi", "Detail Perhitungan", "Peta Wisata", "Rute Perjalanan", "Tentang Metode"],
+        ["Beranda", "Kuesioner", "Hasil Rekomendasi", "Detail Perhitungan", "Tentang Metode"],
         key="nav_page",
         label_visibility="collapsed",
     )
