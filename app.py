@@ -266,12 +266,24 @@ if "answers" not in st.session_state:
 if "preference_vector" not in st.session_state:
     st.session_state.preference_vector = None
 
+if "nav_page" not in st.session_state:
+    st.session_state.nav_page = "Beranda"
+
+if "pending_page" not in st.session_state:
+    st.session_state.pending_page = None
+
+# Pindahkan halaman sebelum widget navigasi dibuat
+if st.session_state.pending_page is not None:
+    st.session_state.nav_page = st.session_state.pending_page
+    st.session_state.pending_page = None
+
 with st.sidebar:
     st.title("🧭 Ke Malang Yuk")
     st.caption("Rekomendasi wisata dengan Euclidean Distance")
     page = st.radio(
         "Navigasi",
         ["Beranda", "Kuesioner", "Hasil Rekomendasi", "Detail Perhitungan", "Peta Wisata", "Rute Perjalanan", "Tentang Metode"],
+        key="nav_page",
         label_visibility="collapsed",
     )
     st.divider()
@@ -333,15 +345,21 @@ elif page == "Kuesioner":
             st.caption(item["question"])
         submitted = st.form_submit_button("Hitung Rekomendasi", type="primary", use_container_width=True)
 
+
     if submitted:
         try:
             recs, preference = calculate_recommendations(destinations, answers)
+
             st.session_state.recommendations = recs
             st.session_state.answers = answers
             st.session_state.preference_vector = preference
-            st.success("Jarak Euclidean berhasil dihitung. Buka halaman Hasil Rekomendasi.")
-            if all(value == 1 for value in answers.values()):
-                st.warning("Semua preferensi bernilai 1 (sangat tidak tertarik). Sistem tetap menghitung jarak, tetapi hasil belum menggambarkan minat positif terhadap destinasi.")
+
+            # Arahkan otomatis ke halaman hasil
+            st.session_state.pending_page = "Hasil Rekomendasi"
+
+            # Jalankan ulang aplikasi
+            st.rerun()
+
         except Exception as exc:
             st.error(f"Perhitungan gagal: {exc}")
 
