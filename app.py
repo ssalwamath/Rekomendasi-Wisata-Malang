@@ -331,27 +331,27 @@ elif page == "Kuesioner":
     st.title("Kuesioner Preferensi Wisata")
     st.markdown("### Petunjuk Pengisian")
 
-st.write(
-    "Sebelum mengisi kuesioner, silakan perhatikan "
-    "skala penilaian berikut. Pilih angka yang paling "
-    "sesuai dengan tingkat ketertarikan Anda terhadap "
-    "setiap pernyataan."
-)
+    st.write(
+        "Sebelum mengisi kuesioner, silakan perhatikan "
+        "skala penilaian berikut. Pilih angka yang paling "
+        "sesuai dengan tingkat ketertarikan Anda terhadap "
+        "setiap pernyataan."
+    )
 
-st.markdown("""
-| Skor | Tingkat Ketertarikan |
-|:---:|---|
-| **1** | Sangat Tidak Tertarik |
-| **2** | Tidak Tertarik |
-| **3** | Netral |
-| **4** | Tertarik |
-| **5** | Sangat Tertarik |
-""")
+    st.markdown("""
+    | Skor | Tingkat Ketertarikan |
+    |:---:|---|
+    | **1** | Sangat Tidak Tertarik |
+    | **2** | Tidak Tertarik |
+    | **3** | Netral |
+    | **4** | Tertarik |
+    | **5** | Sangat Tertarik |
+    """)
 
-st.caption(
-    "Gunakan skala tersebut untuk menjawab seluruh "
-    "pertanyaan yang tersedia."
-)
+    st.caption(
+        "Gunakan skala tersebut untuk menjawab seluruh "
+        "pertanyaan yang tersedia."
+    )
 
     with st.form("euclidean_preference_form"):
         answers: dict[str, int] = {}
